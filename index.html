@@ -47,7 +47,7 @@ h3{font-size:20px}
 p{margin:0 0 1em}.mute{color:var(--mute)}
 strong,b{font-weight:700}
 .eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--acc);font-weight:700;font-size:14px;margin-bottom:14px}
-.eyebrow::before{content:"";width:34px;height:2px;background:var(--org)}
+
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 26px;border-radius:999px;text-decoration:none;border:2px solid transparent;transition:transform .2s,box-shadow .2s;cursor:pointer;font:inherit;font-weight:700}
 .btn:hover{transform:translateY(-2px)}.btn:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--org);outline-offset:3px}
 .b-org{background:var(--org);color:var(--on);box-shadow:0 0 24px rgba(var(--g),.35)}.b-org:hover{box-shadow:0 0 36px rgba(var(--g),.6)}
@@ -302,7 +302,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--org)}
  <p class="mute"><span class="en">These are men I've coached to get leaner and build muscle around work, family time, travel, and everything else that fills up a week. We built a routine they could adjust and keep following when their schedule changed.</span><span class="ar">دول عملاء اشتغلوا معايا، خسّوا دهون وبنوا قوة وعضل. كل واحد كان له خطة تمشي مع ساعات شغله الطويلة، وأيام السفر، وتسيب له وقت يقضيه مع عيلته.</span></p></div>
  <div class="carousel">
   <div class="rail" id="resGrid" tabindex="0" aria-label="Client results"></div>
-  <div class="rctl"><button type="button" class="rbtn" id="rPrev" aria-label="Previous">‹</button><span class="rcount" id="rCount"></span><button type="button" class="rbtn" id="rNext" aria-label="Next">›</button></div>
+  <div class="rctl"><button type="button" class="rbtn" id="rPrev" aria-label="Previous">‹</button><button type="button" class="rbtn" id="rNext" aria-label="Next">›</button></div>
  </div>
  <dialog class="lbx" id="lbx"><img id="lbxImg" alt="Client result"><button class="x" type="button" aria-label="Close">✕</button><button class="nv pv" type="button" aria-label="Previous">‹</button><button class="nv nx" type="button" aria-label="Next">›</button></dialog>
  <div class="cta-row"><a class="btn b-org" data-wa="enroll" href="#"><span class="en">Start with me</span><span class="ar">ابدأ معايا</span><i class="arrow">→</i></a></div>
@@ -437,21 +437,23 @@ document.getElementById('bigCards').innerHTML=big.map(([k,h,l])=>`<div class="ca
 document.getElementById('miniCards').innerHTML=mini.map(([k,h,p])=>`<div class="card mini"><div class="ico">${svg(k)}</div><h3>${h}</h3><p>${p}</p></div>`).join('');
 
 /* CLIENT RESULTS: add before/after photos and short quotes here. The section appears automatically. */
-const results=Array.from({length:19},(_,i)=>`res/r${String(i+1).padStart(2,'0')}.webp`);
+const results=[1,2,3,4,8,12,13,14,15,5,6,7,9,10,11,16,17,18,19].map(n=>`res/r${String(n).padStart(2,'0')}.webp`);
 if(results.length){
  document.getElementById('results').hidden=false;
- const rail=document.getElementById('resGrid'),cnt=document.getElementById('rCount');
- rail.innerHTML=results.map((src,i)=>`<button type="button" class="res" data-i="${i}" aria-label="Client result ${i+1}"><img src="${src}" alt="Client before and after ${i+1}" loading="${i<3?'eager':'lazy'}"></button>`).join('');
- const slides=[...rail.children];let cur=0;
- const mark=()=>{const c=rail.getBoundingClientRect(),mid=c.left+c.width/2;let best=0,bd=1e9;slides.forEach((el,i)=>{const r=el.getBoundingClientRect(),d=Math.abs(r.left+r.width/2-mid);if(d<bd){bd=d;best=i}});if(best!==cur||!slides[cur].classList.contains('on')){slides.forEach((el,i)=>el.classList.toggle('on',i===best));cur=best;cnt.textContent=`${best+1} / ${slides.length}`}};
- let raf;rail.addEventListener('scroll',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(mark)},{passive:true});
- const go=i=>{i=Math.max(0,Math.min(slides.length-1,i));slides[i].scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})};
- document.getElementById('rNext').onclick=()=>go(cur+1);document.getElementById('rPrev').onclick=()=>go(cur-1);
- rail.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();go(cur+(root.dir==='rtl'?-1:1))}if(e.key==='ArrowLeft'){e.preventDefault();go(cur+(root.dir==='rtl'?1:-1))}});
- window.addEventListener('resize',mark);setTimeout(()=>{slides[0].scrollIntoView({inline:'center',block:'nearest'});mark()},50);
+ const rail=document.getElementById('resGrid'),N=results.length;
+ rail.innerHTML=[0,1,2].map(k=>results.map((src,i)=>`<button type="button" class="res" data-i="${i}" ${k!==1?'tabindex="-1" aria-hidden="true"':''} aria-label="Client result ${i+1}"><img src="${src}" alt="Client before and after ${i+1}" loading="${k===1&&i<3?'eager':'lazy'}"></button>`).join('')).join('');
+ const slides=[...rail.children];let cur=N;
+ const mark=()=>{const c=rail.getBoundingClientRect(),mid=c.left+c.width/2;let best=cur,bd=1e9;slides.forEach((el,i)=>{const r=el.getBoundingClientRect(),d=Math.abs(r.left+r.width/2-mid);if(d<bd){bd=d;best=i}});slides.forEach((el,i)=>el.classList.toggle('on',i===best));cur=best};
+ const jump=i=>{rail.style.scrollSnapType='none';slides[i].scrollIntoView({behavior:'instant',inline:'center',block:'nearest'});rail.offsetWidth;rail.style.scrollSnapType='';mark()};
+ let raf,idle;rail.addEventListener('scroll',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(mark);clearTimeout(idle);idle=setTimeout(()=>{if(cur<N||cur>=2*N)jump(N+cur%N)},140)},{passive:true});
+ const go=d=>{let i=cur+d;if(i<0||i>=slides.length){jump(N+cur%N);i=cur+d}slides[i].scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})};
+ const fwd=()=>root.dir==='rtl'?-1:1;
+ document.getElementById('rNext').onclick=()=>go(1);document.getElementById('rPrev').onclick=()=>go(-1);
+ rail.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();go(fwd())}if(e.key==='ArrowLeft'){e.preventDefault();go(-fwd())}});
+ window.addEventListener('resize',()=>jump(N+cur%N));setTimeout(()=>jump(N),60);
  const lb=document.getElementById('lbx'),li=document.getElementById('lbxImg');let ci=0;
  const show=i=>{ci=(i+results.length)%results.length;li.src=results[ci]};
- rail.addEventListener('click',e=>{const b=e.target.closest('.res');if(!b)return;const i=+b.dataset.i;if(i!==cur){go(i);return}show(i);try{lb.showModal()}catch(_){lb.setAttribute('open','')}});
+ rail.addEventListener('click',e=>{const b=e.target.closest('.res');if(!b)return;const k=slides.indexOf(b);if(k!==cur){slides[k].scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});return}show(+b.dataset.i);try{lb.showModal()}catch(_){lb.setAttribute('open','')}});
  lb.querySelector('.x').onclick=()=>lb.close();lb.querySelector('.pv').onclick=()=>show(ci-1);lb.querySelector('.nx').onclick=()=>show(ci+1);
  lb.addEventListener('click',e=>{if(e.target===lb)lb.close()});
  lb.addEventListener('keydown',e=>{if(e.key==='ArrowRight')show(ci+(root.dir==='rtl'?-1:1));if(e.key==='ArrowLeft')show(ci+(root.dir==='rtl'?1:-1))});
